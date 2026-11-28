@@ -1,4 +1,6 @@
-import { AnnouncementRow, Env, hasAdminSession, json, unauthorized } from './_shared/announcements';
+import { hasAdminSession, json, unauthorized } from './_shared/auth';
+import type { Env } from './_shared/auth';
+import type { AnnouncementRow } from './_shared/announcements';
 
 export const onRequestGet = async ({ env }: { env: Env }): Promise<Response> => {
   try {
@@ -24,7 +26,7 @@ export const onRequestGet = async ({ env }: { env: Env }): Promise<Response> => 
 export const onRequestPost = async ({ request, env }: { request: Request; env: Env }): Promise<Response> => {
   if (!(await hasAdminSession(request, env))) return unauthorized();
 
-  let body: Partial<AnnouncementRow>;
+  let body: { titleEn?: unknown; titleTa?: unknown; bodyEn?: unknown; bodyTa?: unknown; priority?: unknown };
   try {
     body = await request.json() as Partial<AnnouncementRow>;
   } catch {
