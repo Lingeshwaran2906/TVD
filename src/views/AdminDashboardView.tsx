@@ -60,9 +60,9 @@ export const AdminDashboardView: React.FC = () => {
   const [newAnnBodyTa, setNewAnnBodyTa] = useState('');
   const [newAnnPriority, setNewAnnPriority] = useState<'normal' | 'urgent'>('normal');
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    const success = adminLogin(passcode);
+    const success = await adminLogin(passcode);
     if (!success) {
       setLoginError(true);
     } else {
@@ -97,18 +97,23 @@ export const AdminDashboardView: React.FC = () => {
     document.body.removeChild(link);
   };
 
-  const handleCreateAnnouncement = (e: React.FormEvent) => {
+  const handleCreateAnnouncement = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newAnnTitleEn || !newAnnBodyEn) return;
 
-    addAnnouncement({
+    try {
+      await addAnnouncement({
       titleEn: newAnnTitleEn,
       titleTa: newAnnTitleTa || newAnnTitleEn,
       bodyEn: newAnnBodyEn,
       bodyTa: newAnnBodyTa || newAnnBodyEn,
       priority: newAnnPriority,
       active: true,
-    });
+      });
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Announcement could not be published.');
+      return;
+    }
 
     setNewAnnTitleEn('');
     setNewAnnTitleTa('');
@@ -154,7 +159,7 @@ export const AdminDashboardView: React.FC = () => {
           {loginError && (
             <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-800 text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
-              <span>Invalid security passcode. Use demo key: tvd2026</span>
+              <span>Login failed. Check your administrator password and Cloudflare configuration.</span>
             </div>
           )}
 
@@ -173,9 +178,6 @@ export const AdminDashboardView: React.FC = () => {
                   className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-600 pr-10"
                 />
                 <KeyRound className="w-4 h-4 text-stone-400 absolute right-3 top-3" />
-              </div>
-              <div className="mt-1 text-[11px] text-stone-500 font-mono">
-                Demo access passcode: <strong className="text-amber-800">tvd2026</strong>
               </div>
             </div>
 
@@ -730,7 +732,13 @@ export const AdminDashboardView: React.FC = () => {
                     <div className="text-xs text-stone-600">{ann.bodyEn}</div>
                   </div>
                   <button
-                    onClick={() => deleteAnnouncement(ann.id)}
+                    onClick={async () => {
+                      try {
+                        await deleteAnnouncement(ann.id);
+                      } catch (error) {
+                        window.alert(error instanceof Error ? error.message : 'Announcement could not be deleted.');
+                      }
+                    }}
                     className="text-stone-400 hover:text-red-700 p-1"
                     title="Delete announcement"
                   >
