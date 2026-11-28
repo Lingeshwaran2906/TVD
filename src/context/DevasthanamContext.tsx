@@ -62,6 +62,24 @@ interface DevasthanamContextType {
 
 const DevasthanamContext = createContext<DevasthanamContextType | undefined>(undefined);
 
+async function importLegacyAnnouncements(): Promise<void> {
+  try {
+    const saved = localStorage.getItem('tvd_announcements');
+    if (!saved) return;
+    const announcements = JSON.parse(saved);
+    if (!Array.isArray(announcements)) return;
+    const response = await fetch('/api/announcements/import', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ announcements }),
+    });
+    if (response.ok) localStorage.removeItem('tvd_announcements');
+  } catch (error) {
+    console.warn('Legacy TVD announcement import was deferred:', error);
+  }
+}
+
 // Initial Seed Data
 const initialTempleInfo: TempleInfo = {
   organizationNameEn: 'TVD – Thilagavishnu Devasthanam',
@@ -430,8 +448,14 @@ export const DevasthanamProvider: React.FC<{ children: React.ReactNode }> = ({ c
     let mounted = true;
     fetch('/api/admin/session', { cache: 'no-store', credentials: 'same-origin' })
       .then((response) => response.ok ? response.json() : { authenticated: false })
-      .then((data: { authenticated?: boolean }) => {
-        if (mounted) setIsAdmin(data.authenticated === true);
+      .then(async (data: { authenticated?: boolean }) => {
+        if (!mounted) return;
+        setIsAdmin(data.authenticated === true);
+        if (data.authenticated === true) {
+          await importLegacyAnnouncements();
+          const response = await fetch('/api/announcements', { cache: 'no-store' });
+          if (mounted && response.ok) setAnnouncements(await response.json() as Announcement[]);
+        }
       })
       .catch(() => { if (mounted) setIsAdmin(false); });
     return () => { mounted = false; };
@@ -617,6 +641,9 @@ export const DevasthanamProvider: React.FC<{ children: React.ReactNode }> = ({ c
       });
       if (!response.ok) return false;
       setIsAdmin(true);
+      await importLegacyAnnouncements();
+      const announcementsResponse = await fetch('/api/announcements', { cache: 'no-store' });
+      if (announcementsResponse.ok) setAnnouncements(await announcementsResponse.json() as Announcement[]);
       addAuditLog('ADMIN_LOGIN', 'Admin Session', 'Administrator logged into TVD portal.');
       return true;
     } catch {
