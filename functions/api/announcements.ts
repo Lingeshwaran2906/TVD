@@ -28,7 +28,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
 
   let body: { titleEn?: unknown; titleTa?: unknown; bodyEn?: unknown; bodyTa?: unknown; priority?: unknown };
   try {
-    body = await request.json() as Partial<AnnouncementRow>;
+    body = await request.json() as typeof body;
   } catch {
     return json({ error: 'Invalid request body.' }, 400);
   }
