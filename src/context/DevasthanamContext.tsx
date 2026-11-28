@@ -47,13 +47,13 @@ interface DevasthanamContextType {
   findBookingByRef: (refCode: string) => { darshan?: DarshanBooking; pooja?: PoojaBooking };
 
   // Admin Actions
-  adminLogin: (passcode: string) => boolean;
-  adminLogout: () => void;
+  adminLogin: (passcode: string) => Promise<boolean>;
+  adminLogout: () => Promise<void>;
   updateDarshanStatus: (id: string, status: BookingStatus, adminNotes?: string) => void;
   updatePoojaStatus: (id: string, status: BookingStatus, adminNotes?: string) => void;
   updateSlotCapacity: (slotId: string, newCapacity: number, isAvailable: boolean) => void;
-  addAnnouncement: (announcement: Omit<Announcement, 'id' | 'date'>) => void;
-  deleteAnnouncement: (id: string) => void;
+  addAnnouncement: (announcement: Omit<Announcement, 'id' | 'date'>) => Promise<void>;
+  deleteAnnouncement: (id: string) => Promise<void>;
   addFestival: (festival: Omit<FestivalEvent, 'id'>) => void;
   deleteFestival: (id: string) => void;
   updateTempleInfo: (info: Partial<TempleInfo>) => void;
@@ -249,39 +249,6 @@ const initialFestivals: FestivalEvent[] = [
   },
 ];
 
-const initialAnnouncements: Announcement[] = [
-  {
-    id: 'ann-1',
-    titleEn: 'Online Darshan Slot Bookings Open for Upcoming Months',
-    titleTa: 'வரவிருக்கும் மாதங்களுக்கான ஆன்லைன் தரிசன முன்பதிவு துவங்கியது',
-    bodyEn: 'Devotees are requested to reserve their darshan slots online in advance to ensure smooth queue management and tranquility in the celestial hall.',
-    bodyTa: 'பக்தர்கள் நெரிசலின்றி அமைதியான முறையில் தரிசனம் செய்ய தங்களின் தரிசன நேரங்களை முன்கூட்டியே பதிவு செய்து கொள்ளுமாறு கேட்டுக்கொள்ளப்படுகிறார்கள்.',
-    date: '2026-11-08',
-    priority: 'urgent',
-    active: true,
-  },
-  {
-    id: 'ann-2',
-    titleEn: 'Official Deity Identity Reminder',
-    titleTa: 'ஸ்ரீ திலகா விஷ்ணுவின் அதிகாரப்பூர்வ திருவுருவ அறிவிப்பு',
-    bodyEn: 'TVD – Thilagavishnu Devasthanam honors the authoritative original photograph of Sri Thilaga Vishnu (திலகா விஷ்ணு). Devotees are requested to maintain traditional decorum.',
-    bodyTa: 'திலகவிஷ்ணு தேவஸ்தானத்தில் அருளும் ஸ்ரீ திலகா விஷ்ணுவின் அதிகாரப்பூர்வ திருவுருவ படமே முழுமையான அடையாளமாகும். பாரம்பரிய முறைப்படி பக்தர்கள் வழிபட வேண்டுகிறோம்.',
-    date: '2026-11-05',
-    priority: 'normal',
-    active: true,
-  },
-  {
-    id: 'ann-3',
-    titleEn: 'Donation Advisory: Online Payment Collection Pending Authorization',
-    titleTa: 'காணிக்கை அறிவிப்பு: நேரடி ஆன்லைன் பணப்பரிவர்த்தனை நிறுத்தம்',
-    bodyEn: 'Devotees are informed that online payment processing is kept disabled until official statutory clearances are complete. Beware of any unauthorized intermediaries.',
-    bodyTa: 'அதிகாரப்பூர்வ அனுமதிகள் நிறைவடையும் வரை ஆன்லைன் நிதி வசூல் தற்காலிகமாக நிறுத்தி வைக்கப்பட்டுள்ளது. போலியான இடைத்தரகர்களை நம்ப வேண்டாம்.',
-    date: '2026-11-02',
-    priority: 'normal',
-    active: true,
-  },
-];
-
 const initialDarshanBookings: DarshanBooking[] = [
   {
     id: 'db-1',
@@ -418,13 +385,7 @@ export const DevasthanamProvider: React.FC<{ children: React.ReactNode }> = ({ c
     return initialFestivals;
   });
 
-  const [announcements, setAnnouncements] = useState<Announcement[]>(() => {
-    try {
-      const saved = localStorage.getItem('tvd_announcements');
-      if (saved) return JSON.parse(saved);
-    } catch {}
-    return initialAnnouncements;
-  });
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
 
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>(() => {
     try {
@@ -434,12 +395,47 @@ export const DevasthanamProvider: React.FC<{ children: React.ReactNode }> = ({ c
     return initialAuditLogs;
   });
 
-  const [isAdmin, setIsAdmin] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('tvd_admin_session') === 'active';
-    } catch {}
-    return false;
-  });
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
+
+  // Announcements are shared through the Cloudflare Pages API, not browser-local storage.
+  useEffect(() => {
+    let mounted = true;
+    const refreshAnnouncements = async () => {
+      try {
+        const response = await fetch('/api/announcements', { cache: 'no-store' });
+        if (!response.ok) throw new Error(`Announcement service returned ${response.status}`);
+        const data = await response.json() as Announcement[];
+        if (mounted && Array.isArray(data)) setAnnouncements(data);
+      } catch (error) {
+        console.error('Unable to refresh shared TVD announcements:', error);
+      }
+    };
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') void refreshAnnouncements();
+    };
+    void refreshAnnouncements();
+    const interval = window.setInterval(refreshAnnouncements, 15000);
+    window.addEventListener('focus', refreshAnnouncements);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    return () => {
+      mounted = false;
+      window.clearInterval(interval);
+      window.removeEventListener('focus', refreshAnnouncements);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+    };
+  }, []);
+
+  // Restore only a server-validated administrator session.
+  useEffect(() => {
+    let mounted = true;
+    fetch('/api/admin/session', { cache: 'no-store', credentials: 'same-origin' })
+      .then((response) => response.ok ? response.json() : { authenticated: false })
+      .then((data: { authenticated?: boolean }) => {
+        if (mounted) setIsAdmin(data.authenticated === true);
+      })
+      .catch(() => { if (mounted) setIsAdmin(false); });
+    return () => { mounted = false; };
+  }, []);
 
   // Save changes to localStorage
   useEffect(() => {
@@ -471,12 +467,6 @@ export const DevasthanamProvider: React.FC<{ children: React.ReactNode }> = ({ c
       localStorage.setItem('tvd_festivals', JSON.stringify(festivals));
     } catch {}
   }, [festivals]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('tvd_announcements', JSON.stringify(announcements));
-    } catch {}
-  }, [announcements]);
 
   useEffect(() => {
     try {
@@ -617,25 +607,30 @@ export const DevasthanamProvider: React.FC<{ children: React.ReactNode }> = ({ c
     return { darshan, pooja };
   };
 
-  const adminLogin = (passcode: string) => {
-    // Official admin passcode
-    if (passcode.trim() === 'tvd2026' || passcode.trim() === 'thilagavishnu') {
+  const adminLogin = async (passcode: string): Promise<boolean> => {
+    try {
+      const response = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ passcode }),
+      });
+      if (!response.ok) return false;
       setIsAdmin(true);
-      try {
-        localStorage.setItem('tvd_admin_session', 'active');
-      } catch {}
       addAuditLog('ADMIN_LOGIN', 'Admin Session', 'Administrator logged into TVD portal.');
       return true;
+    } catch {
+      return false;
     }
-    return false;
   };
 
-  const adminLogout = () => {
-    setIsAdmin(false);
+  const adminLogout = async (): Promise<void> => {
     try {
-      localStorage.removeItem('tvd_admin_session');
-    } catch {}
-    addAuditLog('ADMIN_LOGOUT', 'Admin Session', 'Administrator logged out.');
+      await fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin' });
+    } finally {
+      setIsAdmin(false);
+      addAuditLog('ADMIN_LOGOUT', 'Admin Session', 'Administrator logged out.');
+    }
   };
 
   const updateDarshanStatus = (id: string, status: BookingStatus, adminNotes?: string) => {
@@ -667,19 +662,28 @@ export const DevasthanamProvider: React.FC<{ children: React.ReactNode }> = ({ c
     addAuditLog('SLOT_UPDATED', slotId, `Updated slot capacity to ${newCapacity}, available: ${isAvailable}`);
   };
 
-  const addAnnouncement = (data: Omit<Announcement, 'id' | 'date'>) => {
-    const newAnn: Announcement = {
-      ...data,
-      id: 'ann-' + Date.now(),
-      date: new Date().toISOString().split('T')[0],
-    };
-    setAnnouncements((prev) => [newAnn, ...prev]);
-    addAuditLog('ANNOUNCEMENT_ADDED', newAnn.titleEn, 'Published new announcement.');
+  const addAnnouncement = async (data: Omit<Announcement, 'id' | 'date'>): Promise<void> => {
+    const response = await fetch('/api/announcements', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify(data),
+    });
+    const result = await response.json().catch(() => ({})) as Announcement & { error?: string };
+    if (!response.ok) throw new Error(result.error || 'Announcement could not be published.');
+    setAnnouncements((prev) => [result, ...prev.filter((item) => item.id !== result.id)]);
+    addAuditLog('ANNOUNCEMENT_ADDED', result.titleEn, 'Published shared announcement.');
   };
 
-  const deleteAnnouncement = (id: string) => {
-    setAnnouncements((prev) => prev.filter((a) => a.id !== id));
-    addAuditLog('ANNOUNCEMENT_DELETED', id, 'Deleted announcement.');
+  const deleteAnnouncement = async (id: string): Promise<void> => {
+    const response = await fetch(`/api/announcements?id=${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      credentials: 'same-origin',
+    });
+    const result = await response.json().catch(() => ({})) as { error?: string };
+    if (!response.ok) throw new Error(result.error || 'Announcement could not be deleted.');
+    setAnnouncements((prev) => prev.filter((announcement) => announcement.id !== id));
+    addAuditLog('ANNOUNCEMENT_DELETED', id, 'Deleted shared announcement.');
   };
 
   const addFestival = (data: Omit<FestivalEvent, 'id'>) => {
