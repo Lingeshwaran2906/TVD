@@ -1,4 +1,5 @@
-import { createSessionCookie, Env, json } from '../_shared/auth';
+import { createSessionCookie, json } from '../_shared/auth';
+import type { Env } from '../_shared/auth';
 
 export const onRequestPost = async ({ request, env }: { request: Request; env: Env }): Promise<Response> => {
   if (!env.TVD_ADMIN_PASSWORD || !env.TVD_SESSION_SECRET) {
