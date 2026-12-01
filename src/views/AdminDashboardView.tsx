@@ -37,6 +37,7 @@ export const AdminDashboardView: React.FC = () => {
     updateSlotCapacity,
     addAnnouncement,
     deleteAnnouncement,
+    updateAnnouncement,
     updateDonationPledgeStatus,
   } = useDevasthanam();
 
@@ -771,19 +772,32 @@ export const AdminDashboardView: React.FC = () => {
                     <div className="font-bold text-sm text-stone-900">{ann.titleEn}</div>
                     <div className="text-xs text-stone-600">{ann.bodyEn}</div>
                   </div>
-                  <button
-                    onClick={async () => {
-                      try {
-                        await deleteAnnouncement(ann.id);
-                      } catch (error) {
-                        window.alert(error instanceof Error ? error.message : 'Announcement could not be deleted.');
-                      }
-                    }}
-                    className="text-stone-400 hover:text-red-700 p-1"
-                    title="Delete announcement"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try { await updateAnnouncement(ann.id, { active: !ann.active }); }
+                        catch (error) { window.alert(error instanceof Error ? error.message : 'Announcement could not be updated.'); }
+                      }}
+                      className={`px-2 py-1 rounded text-[11px] font-semibold ${ann.active ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-800'}`}
+                      title={ann.active ? 'Deactivate announcement' : 'Activate announcement'}
+                    >
+                      {ann.active ? 'Deactivate' : 'Activate'}
+                    </button>
+                    <button
+                      onClick={async () => {
+                        try {
+                          await deleteAnnouncement(ann.id);
+                        } catch (error) {
+                          window.alert(error instanceof Error ? error.message : 'Announcement could not be deleted.');
+                        }
+                      }}
+                      className="text-stone-400 hover:text-red-700 p-1"
+                      title="Delete announcement"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
