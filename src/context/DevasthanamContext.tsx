@@ -6,6 +6,7 @@ import {
   DarshanBooking,
   DarshanCategory,
   DarshanSlot,
+  DonationPledge,
   FestivalEvent,
   PoojaBooking,
   PoojaCategory,
@@ -28,6 +29,7 @@ interface DevasthanamContextType {
   poojaBookings: PoojaBooking[];
   festivals: FestivalEvent[];
   announcements: Announcement[];
+  donationPledges: DonationPledge[];
   auditLogs: AuditLog[];
   isAdmin: boolean;
 
@@ -54,6 +56,8 @@ interface DevasthanamContextType {
   updateSlotCapacity: (slotId: string, newCapacity: number, isAvailable: boolean) => void;
   addAnnouncement: (announcement: Omit<Announcement, 'id' | 'date'>) => Promise<void>;
   deleteAnnouncement: (id: string) => Promise<void>;
+  submitDonationPledge: (pledge: Omit<DonationPledge, 'id' | 'refCode' | 'status' | 'createdAt'>) => Promise<DonationPledge>;
+  updateDonationPledgeStatus: (id: string, status: DonationPledge['status']) => Promise<void>;
   addFestival: (festival: Omit<FestivalEvent, 'id'>) => void;
   deleteFestival: (id: string) => void;
   updateTempleInfo: (info: Partial<TempleInfo>) => void;
@@ -404,6 +408,7 @@ export const DevasthanamProvider: React.FC<{ children: React.ReactNode }> = ({ c
   });
 
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [donationPledges, setDonationPledges] = useState<DonationPledge[]>([]);
 
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>(() => {
     try {
@@ -414,6 +419,13 @@ export const DevasthanamProvider: React.FC<{ children: React.ReactNode }> = ({ c
   });
 
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
+
+  const refreshDonationPledges = async () => {
+    const response = await fetch('/api/pledges', { cache: 'no-store', credentials: 'same-origin' });
+    if (!response.ok) throw new Error('Unable to load donation pledges. Apply the donation migration and verify the admin session.');
+    const data = await response.json() as DonationPledge[];
+    setDonationPledges(Array.isArray(data) ? data : []);
+  };
 
   // Announcements are shared through the Cloudflare Pages API, not browser-local storage.
   useEffect(() => {
@@ -455,6 +467,7 @@ export const DevasthanamProvider: React.FC<{ children: React.ReactNode }> = ({ c
           await importLegacyAnnouncements();
           const response = await fetch('/api/announcements', { cache: 'no-store' });
           if (mounted && response.ok) setAnnouncements(await response.json() as Announcement[]);
+          try { await refreshDonationPledges(); } catch (error) { console.error(error); }
         }
       })
       .catch(() => { if (mounted) setIsAdmin(false); });
@@ -644,6 +657,7 @@ export const DevasthanamProvider: React.FC<{ children: React.ReactNode }> = ({ c
       await importLegacyAnnouncements();
       const announcementsResponse = await fetch('/api/announcements', { cache: 'no-store' });
       if (announcementsResponse.ok) setAnnouncements(await announcementsResponse.json() as Announcement[]);
+      await refreshDonationPledges();
       addAuditLog('ADMIN_LOGIN', 'Admin Session', 'Administrator logged into TVD portal.');
       return true;
     } catch {
@@ -713,6 +727,32 @@ export const DevasthanamProvider: React.FC<{ children: React.ReactNode }> = ({ c
     addAuditLog('ANNOUNCEMENT_DELETED', id, 'Deleted shared announcement.');
   };
 
+  const submitDonationPledge = async (data: Omit<DonationPledge, 'id' | 'refCode' | 'status' | 'createdAt'>): Promise<DonationPledge> => {
+    const response = await fetch('/api/pledges', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify(data),
+    });
+    const result = await response.json().catch(() => ({})) as { pledge?: DonationPledge; error?: string };
+    if (!response.ok || !result.pledge) throw new Error(result.error || 'Offering intent could not be registered.');
+    addAuditLog('DONATION_PLEDGE_RECEIVED', result.pledge.refCode, 'A devotee submitted an offering intent for administrative review.');
+    return result.pledge;
+  };
+
+  const updateDonationPledgeStatus = async (id: string, status: DonationPledge['status']): Promise<void> => {
+    const response = await fetch('/api/pledges', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ id, status }),
+    });
+    const result = await response.json().catch(() => ({})) as { error?: string };
+    if (!response.ok) throw new Error(result.error || 'Pledge status could not be updated.');
+    setDonationPledges((prev) => prev.map((pledge) => pledge.id === id ? { ...pledge, status } : pledge));
+    addAuditLog('DONATION_PLEDGE_UPDATED', id, `Pledge status changed to ${status}.`);
+  };
+
   const addFestival = (data: Omit<FestivalEvent, 'id'>) => {
     const newFest: FestivalEvent = {
       ...data,
@@ -747,6 +787,7 @@ export const DevasthanamProvider: React.FC<{ children: React.ReactNode }> = ({ c
         poojaBookings,
         festivals,
         announcements,
+        donationPledges,
         auditLogs,
         isAdmin,
         createDarshanBooking,
@@ -761,6 +802,8 @@ export const DevasthanamProvider: React.FC<{ children: React.ReactNode }> = ({ c
         updateSlotCapacity,
         addAnnouncement,
         deleteAnnouncement,
+        submitDonationPledge,
+        updateDonationPledgeStatus,
         addFestival,
         deleteFestival,
         updateTempleInfo,
