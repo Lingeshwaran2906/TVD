@@ -102,6 +102,20 @@ export interface Announcement {
   active: boolean;
 }
 
+export interface DonationPledge {
+  id: string;
+  refCode: string;
+  donorName: string;
+  email: string;
+  phone?: string;
+  city?: string;
+  category: string;
+  amount: number;
+  notes?: string;
+  status: 'pending' | 'reviewed' | 'closed';
+  createdAt: string;
+}
+
 export interface AuditLog {
   id: string;
   action: string;
