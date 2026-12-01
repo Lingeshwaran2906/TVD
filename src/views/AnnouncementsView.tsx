@@ -27,7 +27,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onNavigate
       </div>
 
       <div className="space-y-4">
-        {announcements.map((ann) => (
+        {announcements.filter((ann) => ann.active).map((ann) => (
           <div
             key={ann.id}
             className="bg-white rounded-2xl p-6 sm:p-8 border border-stone-200/80 shadow-xs space-y-3 hover:border-amber-400 transition-colors"
