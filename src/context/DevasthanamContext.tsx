@@ -428,6 +428,32 @@ export const DevasthanamProvider: React.FC<{ children: React.ReactNode }> = ({ c
     setDonationPledges(Array.isArray(data) ? data : []);
   };
 
+  useEffect(() => {
+    if (!isAdmin) {
+      setDonationPledges([]);
+      return;
+    }
+    let mounted = true;
+    const refresh = async () => {
+      try {
+        const response = await fetch('/api/pledges', { cache: 'no-store', credentials: 'same-origin' });
+        if (!response.ok) return;
+        const data = await response.json() as DonationPledge[];
+        if (mounted && Array.isArray(data)) setDonationPledges(data);
+      } catch (error) {
+        console.error('Unable to refresh TVD offering pledges:', error);
+      }
+    };
+    void refresh();
+    const interval = window.setInterval(refresh, 15000);
+    window.addEventListener('focus', refresh);
+    return () => {
+      mounted = false;
+      window.clearInterval(interval);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [isAdmin]);
+
   // Announcements are shared through the Cloudflare Pages API, not browser-local storage.
   useEffect(() => {
     let mounted = true;
@@ -750,6 +776,7 @@ export const DevasthanamProvider: React.FC<{ children: React.ReactNode }> = ({ c
     });
     const result = await response.json().catch(() => ({})) as { pledge?: DonationPledge; error?: string };
     if (!response.ok || !result.pledge) throw new Error(result.error || 'Offering intent could not be registered.');
+    setDonationPledges((prev) => [result.pledge!, ...prev.filter((item) => item.id !== result.pledge!.id)]);
     addAuditLog('DONATION_PLEDGE_RECEIVED', result.pledge.refCode, 'A devotee submitted an offering intent for administrative review.');
     return result.pledge;
   };
