@@ -56,6 +56,7 @@ interface DevasthanamContextType {
   updateSlotCapacity: (slotId: string, newCapacity: number, isAvailable: boolean) => void;
   addAnnouncement: (announcement: Omit<Announcement, 'id' | 'date'>) => Promise<void>;
   deleteAnnouncement: (id: string) => Promise<void>;
+  updateAnnouncement: (id: string, changes: Partial<Pick<Announcement, 'active' | 'priority' | 'titleEn' | 'titleTa' | 'bodyEn' | 'bodyTa'>>) => Promise<void>;
   submitDonationPledge: (pledge: Omit<DonationPledge, 'id' | 'refCode' | 'status' | 'createdAt'>) => Promise<DonationPledge>;
   updateDonationPledgeStatus: (id: string, status: DonationPledge['status']) => Promise<void>;
   addFestival: (festival: Omit<FestivalEvent, 'id'>) => void;
@@ -727,6 +728,19 @@ export const DevasthanamProvider: React.FC<{ children: React.ReactNode }> = ({ c
     addAuditLog('ANNOUNCEMENT_DELETED', id, 'Deleted shared announcement.');
   };
 
+  const updateAnnouncement = async (id: string, changes: Partial<Pick<Announcement, 'active' | 'priority' | 'titleEn' | 'titleTa' | 'bodyEn' | 'bodyTa'>>): Promise<void> => {
+    const response = await fetch(`/api/announcements?id=${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify(changes),
+    });
+    const result = await response.json().catch(() => ({})) as { error?: string };
+    if (!response.ok) throw new Error(result.error || 'Announcement could not be updated.');
+    setAnnouncements((prev) => prev.map((item) => item.id === id ? { ...item, ...changes } : item));
+    addAuditLog('ANNOUNCEMENT_UPDATED', id, 'Updated shared announcement.');
+  };
+
   const submitDonationPledge = async (data: Omit<DonationPledge, 'id' | 'refCode' | 'status' | 'createdAt'>): Promise<DonationPledge> => {
     const response = await fetch('/api/pledges', {
       method: 'POST',
@@ -802,6 +816,7 @@ export const DevasthanamProvider: React.FC<{ children: React.ReactNode }> = ({ c
         updateSlotCapacity,
         addAnnouncement,
         deleteAnnouncement,
+        updateAnnouncement,
         submitDonationPledge,
         updateDonationPledgeStatus,
         addFestival,
