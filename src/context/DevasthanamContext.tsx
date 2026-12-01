@@ -658,7 +658,7 @@ export const DevasthanamProvider: React.FC<{ children: React.ReactNode }> = ({ c
       await importLegacyAnnouncements();
       const announcementsResponse = await fetch('/api/announcements', { cache: 'no-store' });
       if (announcementsResponse.ok) setAnnouncements(await announcementsResponse.json() as Announcement[]);
-      await refreshDonationPledges();
+      try { await refreshDonationPledges(); } catch (error) { console.error('Donation pledge records are unavailable:', error); }
       addAuditLog('ADMIN_LOGIN', 'Admin Session', 'Administrator logged into TVD portal.');
       return true;
     } catch {
