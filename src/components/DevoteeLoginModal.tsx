@@ -227,8 +227,8 @@ export const DevoteeLoginModal: React.FC<DevoteeLoginModalProps> = ({
                   className="p-2.5 rounded-xl bg-amber-950/40 border border-amber-600/20 text-xs font-mono flex items-center justify-between"
                 >
                   <div>
-                    <div className="text-white font-bold">{b.referenceNumber}</div>
-                    <div className="text-[11px] text-stone-400">{b.date} · {b.slotTime}</div>
+                    <div className="text-white font-bold">{b.refCode}</div>
+                    <div className="text-[11px] text-stone-400">{b.date} · {b.timeSlot}</div>
                   </div>
                   <span className="px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/20 text-emerald-300 font-sans font-bold">
                     {b.status.toUpperCase()}
