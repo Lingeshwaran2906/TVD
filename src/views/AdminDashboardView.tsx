@@ -30,12 +30,15 @@ export const AdminDashboardView: React.FC = () => {
     poojaBookings,
     darshanSlots,
     announcements,
+    donationPledges,
     auditLogs,
     updateDarshanStatus,
     updatePoojaStatus,
     updateSlotCapacity,
     addAnnouncement,
     deleteAnnouncement,
+    updateAnnouncement,
+    updateDonationPledgeStatus,
   } = useDevasthanam();
 
   // Login form state
@@ -44,7 +47,7 @@ export const AdminDashboardView: React.FC = () => {
 
   // Active Admin Sub-tab
   const [activeAdminTab, setActiveAdminTab] = useState<
-    'overview' | 'darshan' | 'pooja' | 'slots' | 'announcements' | 'audit'
+    'overview' | 'darshan' | 'pooja' | 'donations' | 'slots' | 'announcements' | 'audit'
   >('overview');
 
   // Filters
@@ -232,6 +235,7 @@ export const AdminDashboardView: React.FC = () => {
           { id: 'overview', label: 'Dashboard Overview' },
           { id: 'darshan', label: `Darshan Requests (${pendingDarshan} Pending)` },
           { id: 'pooja', label: `Pooja Bookings (${pendingPooja} Pending)` },
+          { id: 'donations', label: `Offering Pledges (${donationPledges.length})` },
           { id: 'slots', label: 'Slot Capacity Manager' },
           { id: 'announcements', label: 'Announcements' },
           { id: 'audit', label: 'Audit Logs' },
@@ -569,6 +573,43 @@ export const AdminDashboardView: React.FC = () => {
       )}
 
       {/* =========================================================================
+          TAB: DONATION PLEDGES
+          ========================================================================= */}
+      {activeAdminTab === 'donations' && (
+        <section className="bg-white rounded-2xl p-6 border border-stone-200 shadow-xs space-y-5 animate-fade-in">
+          <div>
+            <h2 className="font-cinzel text-lg font-bold text-stone-900">Offering Intent Requests</h2>
+            <p className="mt-1 text-xs text-stone-500">These are pledges only, not payments or verified donations.</p>
+          </div>
+          {donationPledges.length === 0 ? (
+            <p className="p-6 text-center text-xs text-stone-500">No offering intents have been submitted.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-stone-50 text-stone-600 border-b border-stone-200">
+                  <tr>
+                    <th className="p-3">Reference</th><th className="p-3">Devotee</th><th className="p-3">Category</th><th className="p-3">Amount</th><th className="p-3">Date</th><th className="p-3">Status / Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-100">
+                  {donationPledges.map((pledge) => (
+                    <tr key={pledge.id}>
+                      <td className="p-3 font-mono font-bold text-amber-900">{pledge.refCode}</td>
+                      <td className="p-3"><div className="font-semibold">{pledge.donorName}</div><div className="text-stone-500">{pledge.email}</div>{pledge.phone && <div className="text-stone-500">{pledge.phone}</div>}</td>
+                      <td className="p-3">{pledge.category}</td>
+                      <td className="p-3 font-mono">₹{pledge.amount.toLocaleString('en-IN')}</td>
+                      <td className="p-3">{new Date(pledge.createdAt).toLocaleDateString('en-IN')}</td>
+                      <td className="p-3"><div className="font-semibold capitalize mb-2">{pledge.status}</div><div className="flex flex-wrap gap-1">{(['pending', 'reviewed', 'closed'] as const).filter((status) => status !== pledge.status).map((status) => <button key={status} type="button" onClick={async () => { try { await updateDonationPledgeStatus(pledge.id, status); } catch (error) { window.alert(error instanceof Error ? error.message : 'Could not update pledge.'); } }} className="px-2 py-1 rounded bg-stone-100 hover:bg-amber-100 text-stone-700">{status === 'reviewed' ? 'Mark reviewed' : status === 'closed' ? 'Close' : 'Reopen'}</button>)}</div></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* =========================================================================
           TAB: SLOT CAPACITY MANAGER
           ========================================================================= */}
       {activeAdminTab === 'slots' && (
@@ -731,19 +772,32 @@ export const AdminDashboardView: React.FC = () => {
                     <div className="font-bold text-sm text-stone-900">{ann.titleEn}</div>
                     <div className="text-xs text-stone-600">{ann.bodyEn}</div>
                   </div>
-                  <button
-                    onClick={async () => {
-                      try {
-                        await deleteAnnouncement(ann.id);
-                      } catch (error) {
-                        window.alert(error instanceof Error ? error.message : 'Announcement could not be deleted.');
-                      }
-                    }}
-                    className="text-stone-400 hover:text-red-700 p-1"
-                    title="Delete announcement"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try { await updateAnnouncement(ann.id, { active: !ann.active }); }
+                        catch (error) { window.alert(error instanceof Error ? error.message : 'Announcement could not be updated.'); }
+                      }}
+                      className={`px-2 py-1 rounded text-[11px] font-semibold ${ann.active ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-800'}`}
+                      title={ann.active ? 'Deactivate announcement' : 'Activate announcement'}
+                    >
+                      {ann.active ? 'Deactivate' : 'Activate'}
+                    </button>
+                    <button
+                      onClick={async () => {
+                        try {
+                          await deleteAnnouncement(ann.id);
+                        } catch (error) {
+                          window.alert(error instanceof Error ? error.message : 'Announcement could not be deleted.');
+                        }
+                      }}
+                      className="text-stone-400 hover:text-red-700 p-1"
+                      title="Delete announcement"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { User, Phone, Sparkles, X, ShieldCheck, LogOut, CheckCircle2, Ticket } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext.tsx';
-import { useDevasthanam } from '../context/DevasthanamContext.tsx';
 
 interface DevoteeLoginModalProps {
   isOpen: boolean;
@@ -24,13 +23,11 @@ export const DevoteeLoginModal: React.FC<DevoteeLoginModalProps> = ({
   onNavigateToPasses,
 }) => {
   const { language } = useLanguage();
-  const { darshanBookings } = useDevasthanam();
-
-  // Local storage profile or default
-  const [name, setName] = useState('Anbarasan Raman');
-  const [phone, setPhone] = useState('9876543210');
-  const [gothram, setGothram] = useState('Kashyapa');
-  const [nakshatram, setNakshatram] = useState('Rohini');
+  // Profile data is local to this browser; secure OTP-based account verification is not implemented yet.
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [gothram, setGothram] = useState('');
+  const [nakshatram, setNakshatram] = useState('');
   const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   // Keep the page behind the dialog still, and allow Escape to close it.
@@ -210,31 +207,16 @@ export const DevoteeLoginModal: React.FC<DevoteeLoginModalProps> = ({
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-stone-950/80 border border-amber-500/30 space-y-3">
-              <div className="flex items-center justify-between text-xs text-amber-300 font-semibold border-b border-stone-800 pb-2">
-                <span className="flex items-center gap-1.5">
-                  <Ticket className="w-4 h-4 text-amber-400" />
-                  <span>{language === 'ta' ? 'எனது தரிசன அனுமதி சீட்டுகள்' : 'My Active Darshan Passes'}</span>
-                </span>
-                <span className="font-mono text-amber-400 font-bold">
-                  {darshanBookings.length} {language === 'ta' ? 'பதிவுகள்' : 'passes'}
-                </span>
+            <div className="p-4 rounded-2xl bg-stone-950/80 border border-amber-500/30 space-y-2">
+              <div className="flex items-center gap-2 text-amber-300 font-semibold text-xs">
+                <Ticket className="w-4 h-4" />
+                <span>{language === 'ta' ? 'பக்தர் கணக்கு நிலை' : 'Devotee Account Status'}</span>
               </div>
-
-              {darshanBookings.slice(0, 2).map((b) => (
-                <div
-                  key={b.id}
-                  className="p-2.5 rounded-xl bg-amber-950/40 border border-amber-600/20 text-xs font-mono flex items-center justify-between"
-                >
-                  <div>
-                    <div className="text-white font-bold">{b.referenceNumber}</div>
-                    <div className="text-[11px] text-stone-400">{b.date} · {b.slotTime}</div>
-                  </div>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/20 text-emerald-300 font-sans font-bold">
-                    {b.status.toUpperCase()}
-                  </span>
-                </div>
-              ))}
+              <p className="text-[11px] leading-relaxed text-stone-300">
+                {language === 'ta'
+                  ? 'இந்த சுயவிவரம் இந்த உலாவியில் மட்டுமே சேமிக்கப்படுகிறது. OTP மூலம் பாதுகாப்பான அடையாளச் சரிபார்ப்பும், பல சாதனங்களில் முன்பதிவு சீட்டுகளைப் பெறும் வசதியும் இன்னும் செயல்படுத்தப்படவில்லை.'
+                  : 'This profile is stored only in this browser. Secure OTP verification and cross-device booking-pass retrieval are not available yet.'}
+              </p>
             </div>
 
             <div className="flex items-center gap-3 pt-2">

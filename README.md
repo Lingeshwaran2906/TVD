@@ -39,6 +39,8 @@ The `public/_redirects` file provides SPA fallback routing so direct page refres
 
 ## Notes
 
-- This is a static frontend deployment; no server or API runtime is required for the current project.
-- Booking, admin, and payment-related behavior should be connected to a secure backend before accepting real transactions or treating bookings as confirmed. Do not place private API keys in frontend environment variables.
+- The frontend is built with Vite and deployed to Cloudflare Pages. Shared announcements and donation pledge intents are served by Cloudflare Pages Functions and stored in the bound D1 database (`TVD_DB`).
+- Darshan and Pooja booking records, slot capacity, festival edits, temple settings, and audit logs are still browser-local in this release; do not treat them as cross-device or authoritative records until they are migrated to a server-side database.
+- Donation pledge submission is persisted in D1 for admin review, but it is not a payment. No live payment gateway is connected. Do not collect real funds or issue donation receipts from the demo UI.
+- Keep all administrator secrets in Cloudflare Pages encrypted secrets. Never add them to Vite environment variables or commit them to Git.
 - The Virtual Pooja is a devotional visual interaction only; it does not perform or claim to perform a physical ritual.

@@ -1,17 +1,21 @@
 import React, { useState } from 'react';
-import { ShieldCheck, Heart, AlertCircle, CheckCircle2, Lock } from 'lucide-react';
+import { Heart, AlertCircle, CheckCircle2, Lock, Loader2 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext.tsx';
 import { useDevasthanam } from '../context/DevasthanamContext.tsx';
 
 export const DonationsView: React.FC = () => {
   const { t, language } = useLanguage();
-  const { templeInfo } = useDevasthanam();
+  const { submitDonationPledge } = useDevasthanam();
 
   const [pledgeSubmitted, setPledgeSubmitted] = useState(false);
+  const [pledgeReference, setPledgeReference] = useState('');
+  const [pledgeError, setPledgeError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [pledgeName, setPledgeName] = useState('');
   const [pledgeEmail, setPledgeEmail] = useState('');
   const [pledgeCategory, setPledgeCategory] = useState('annadhanam');
   const [pledgeAmount, setPledgeAmount] = useState('1008');
+  const [website, setWebsite] = useState('');
 
   const categories = [
     {
@@ -40,10 +44,26 @@ export const DonationsView: React.FC = () => {
     },
   ];
 
-  const handlePledgeSubmit = (e: React.FormEvent) => {
+  const handlePledgeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!pledgeName || !pledgeEmail) return;
-    setPledgeSubmitted(true);
+    if (!pledgeName.trim() || !pledgeEmail.trim()) return;
+    setPledgeError(null);
+    setIsSubmitting(true);
+    try {
+      const pledge = await submitDonationPledge({
+        donorName: pledgeName.trim(),
+        email: pledgeEmail.trim(),
+        category: pledgeCategory,
+        amount: Number(pledgeAmount),
+        website,
+      });
+      setPledgeReference(pledge.refCode);
+      setPledgeSubmitted(true);
+    } catch (error) {
+      setPledgeError(error instanceof Error ? error.message : 'Unable to register the offering intent.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -103,13 +123,24 @@ export const DonationsView: React.FC = () => {
           </h2>
           <p className="text-xs text-stone-600 font-sans">
             {language === 'ta'
-              ? 'உங்கள் விருப்பத்தை பதிவு செய்யுங்கள். முறையான வங்கி பரிவர்த்தனை தகவல்கள் நிர்வாக அலுவலகத்தால் தெரிவிக்கப்படும்.'
-              : 'Register your intention to support TVD. Official verified transfer credentials will be coordinated via the communications desk.'}
+              ? 'உங்கள் காணிக்கை விருப்பத்தை மட்டும் பதிவு செய்யுங்கள். இது பணப்பரிவர்த்தனை அல்ல; எந்தத் தொகையும் வசூலிக்கப்படாது அல்லது வங்கி விவரங்கள் வழங்கப்படாது.'
+              : 'Register a non-binding expression of interest only. This is not a payment, no funds are collected, and no transfer details are issued through this form.'}
           </p>
         </div>
 
+        {pledgeError && (
+          <div role="alert" className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{pledgeError}</span>
+          </div>
+        )}
+
         {!pledgeSubmitted ? (
           <form onSubmit={handlePledgeSubmit} className="space-y-4">
+            <div aria-hidden="true" className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden">
+              <label htmlFor="pledge-website">Leave this field empty</label>
+              <input id="pledge-website" name="website" type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-stone-700 mb-1">
@@ -173,9 +204,13 @@ export const DonationsView: React.FC = () => {
             <div className="flex justify-end pt-2">
               <button
                 type="submit"
-                className="px-6 py-2.5 rounded-xl bg-amber-900 hover:bg-amber-800 text-amber-50 text-xs font-semibold transition-colors"
+                disabled={isSubmitting}
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-amber-900 hover:bg-amber-800 disabled:opacity-60 text-amber-50 text-xs font-semibold transition-colors"
               >
-                {language === 'ta' ? 'விருப்பத்தை பதிவு செய்' : 'Submit Offering Intent'}
+                {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                {isSubmitting
+                  ? language === 'ta' ? 'பதிவு செய்கிறது...' : 'Submitting...'
+                  : language === 'ta' ? 'விருப்பத்தை பதிவு செய்' : 'Submit Offering Intent'}
               </button>
             </div>
           </form>
@@ -184,11 +219,12 @@ export const DonationsView: React.FC = () => {
             <div className="flex items-center gap-2 font-bold text-sm">
               <CheckCircle2 className="w-5 h-5 text-emerald-600" />
               <span>{language === 'ta' ? 'காணிக்கை விருப்பம் பதிவு செய்யப்பட்டது!' : 'Offering Intent Registered Successfully!'}</span>
+              <span className="ml-auto font-mono text-xs">{pledgeReference}</span>
             </div>
             <p>
               {language === 'ta'
-                ? `நன்றி, ${pledgeName}. உங்கள் பக்திபூர்வ விருப்பம் TVD தேவஸ்தான நிர்வாகத்திற்கு அனுப்பப்பட்டுள்ளது. அதிகாரப்பூர்வ வங்கி விவரங்களுடன் எங்கள் குழு உங்களை தொடர்பு கொள்ளும்.`
-                : `Thank you, ${pledgeName}. Your devotional offering intent for ₹${pledgeAmount} has been recorded. Our administrative desk will provide authorized statutory donation credentials.`}
+                ? `நன்றி, ${pledgeName}. உங்கள் காணிக்கை விருப்பம் நிர்வாக மதிப்பாய்வுக்காக பதிவு செய்யப்பட்டது. இது பணப்பரிவர்த்தனை அல்ல; தற்போது எந்தத் தொகையும் வசூலிக்கப்படவில்லை.`
+                : `Thank you, ${pledgeName}. Your offering intent for ₹${pledgeAmount} has been saved for administrative review. This is not a payment and no money has been collected.`}
             </p>
           </div>
         )}

@@ -118,7 +118,7 @@ export const translations = {
     // Donations
     donationsTitle: 'Devotional Offerings & Contributions',
     donationsSubtitle: 'Support sacred temple activities and community service',
-    donationsDisabledNotice: 'Official Notice: Online payment gateway integration is currently on hold pending statutory clearances and verification. Devotees may view offering categories or contact the Devasthanam for verified bank transfer particulars.',
+    donationsDisabledNotice: 'Official notice: Online payment collection is disabled pending statutory clearances and verification. The pledge form records interest only; it is not a payment, no funds are collected, and no bank-transfer details are issued through this website.',
     categoryAnnadhanam: 'Celestial Annadhanam (Sacred Food Offering)',
     categorySanctum: 'Sanctum Maintenance & Floral Decor',
     categoryNithyaPooja: 'Nithya Pooja & Deepam Fund',
@@ -276,7 +276,7 @@ export const translations = {
     // Donations
     donationsTitle: 'பக்தர்களின் புனித காணிக்கை',
     donationsSubtitle: 'திருக்கோயில் திருப்பணி மற்றும் அன்னதான சேவைகளில் பங்கெடுக்கவும்',
-    donationsDisabledNotice: 'அதிகாரப்பூர்வ அறிவிப்பு: சட்டப்பூர்வ அனுமதிகள் நிறைவடையும் வரை நேரடி ஆன்லைன் பணப்பரிவர்த்தனை தற்காலிகமாக நிறுத்தி வைக்கப்பட்டுள்ளது. பக்தர்கள் காணிக்கை விவரங்களை பார்வையிடலாம் அல்லது தேவஸ்தான அலுவலகத்தை தொடர்பு கொள்ளலாம்.',
+    donationsDisabledNotice: 'அதிகாரப்பூர்வ அறிவிப்பு: சட்டப்பூர்வ அனுமதிகள் மற்றும் சரிபார்ப்பு நிறைவடையும் வரை ஆன்லைன் பண வசூல் நிறுத்தப்பட்டுள்ளது. காணிக்கை விருப்பப்பதிவு ஆர்வத்தை மட்டும் பதிவு செய்கிறது; இது பணப்பரிவர்த்தனை அல்ல. எந்தத் தொகையும் வசூலிக்கப்படாது; இந்த இணையதளம் மூலம் வங்கி விவரங்களும் வழங்கப்படாது.',
     categoryAnnadhanam: 'தேவலோக நித்ய அன்னதானம்',
     categorySanctum: 'திருச்சன்னிதி பராமரிப்பு & மலர் அலங்காரம்',
     categoryNithyaPooja: 'நித்ய பூஜை & அகண்ட தீபம் நிதி',
