@@ -1,5 +1,6 @@
 import { hasAdminSession, json, unauthorized } from './_shared/auth';
 import type { Env } from './_shared/auth';
+import { enforceRateLimit, rateLimited } from './_shared/rateLimit';
 
 type PledgeStatus = 'pending' | 'reviewed' | 'closed';
 
@@ -49,15 +50,31 @@ export const onRequestGet = async ({ request, env }: { request: Request; env: En
 
 export const onRequestPost = async ({ request, env }: { request: Request; env: Env }): Promise<Response> => {
   const origin = request.headers.get('Origin');
-  if (origin && origin !== new URL(request.url).origin) {
+  if (!origin || origin !== new URL(request.url).origin) {
     return json({ error: 'Cross-origin requests are not allowed.' }, 403);
   }
+  if (!request.headers.get('Content-Type')?.toLowerCase().includes('application/json')) {
+    return json({ error: 'Content-Type must be application/json.' }, 415);
+  }
+
+  let rate;
+  try {
+    rate = await enforceRateLimit(request, env, 'public-pledge', 3, 60 * 60);
+  } catch {
+    return json({ error: 'Offering registration is temporarily unavailable. Please try again later.' }, 503);
+  }
+  if (!rate.allowed) return rateLimited(rate.retryAfterSeconds);
 
   let body: Record<string, unknown>;
   try {
     body = await request.json() as Record<string, unknown>;
   } catch {
     return json({ error: 'Invalid request body.' }, 400);
+  }
+
+  // Honeypot field: real visitors leave this hidden field empty.
+  if (typeof body.website === 'string' && body.website.trim()) {
+    return json({ error: 'Unable to process this request.' }, 400);
   }
 
   const donorName = typeof body.donorName === 'string' ? body.donorName.trim() : '';
