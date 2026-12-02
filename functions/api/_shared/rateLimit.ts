@@ -35,9 +35,9 @@ export async function enforceRateLimit(
   const key = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 
   const row = await env.TVD_DB.prepare(
-    `INSERT INTO request_rate_limits (key, window_started_at, request_count)
+    `INSERT INTO request_rate_limits (rate_key, window_started_at, request_count)
      VALUES (?, unixepoch(), 1)
-     ON CONFLICT(key) DO UPDATE SET
+     ON CONFLICT(rate_key) DO UPDATE SET
        request_count = CASE
          WHEN request_rate_limits.window_started_at <= unixepoch() - ? THEN 1
          ELSE request_rate_limits.request_count + 1
