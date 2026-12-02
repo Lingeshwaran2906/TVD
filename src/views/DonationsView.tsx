@@ -15,6 +15,7 @@ export const DonationsView: React.FC = () => {
   const [pledgeEmail, setPledgeEmail] = useState('');
   const [pledgeCategory, setPledgeCategory] = useState('annadhanam');
   const [pledgeAmount, setPledgeAmount] = useState('1008');
+  const [website, setWebsite] = useState('');
 
   const categories = [
     {
@@ -54,6 +55,7 @@ export const DonationsView: React.FC = () => {
         email: pledgeEmail.trim(),
         category: pledgeCategory,
         amount: Number(pledgeAmount),
+        website,
       });
       setPledgeReference(pledge.refCode);
       setPledgeSubmitted(true);
@@ -121,8 +123,8 @@ export const DonationsView: React.FC = () => {
           </h2>
           <p className="text-xs text-stone-600 font-sans">
             {language === 'ta'
-              ? 'உங்கள் விருப்பத்தை பதிவு செய்யுங்கள். முறையான வங்கி பரிவர்த்தனை தகவல்கள் நிர்வாக அலுவலகத்தால் தெரிவிக்கப்படும்.'
-              : 'Register your intention to support TVD. Official verified transfer credentials will be coordinated via the communications desk.'}
+              ? 'உங்கள் காணிக்கை விருப்பத்தை மட்டும் பதிவு செய்யுங்கள். இது பணப்பரிவர்த்தனை அல்ல; எந்தத் தொகையும் வசூலிக்கப்படாது அல்லது வங்கி விவரங்கள் வழங்கப்படாது.'
+              : 'Register a non-binding expression of interest only. This is not a payment, no funds are collected, and no transfer details are issued through this form.'}
           </p>
         </div>
 
@@ -135,6 +137,10 @@ export const DonationsView: React.FC = () => {
 
         {!pledgeSubmitted ? (
           <form onSubmit={handlePledgeSubmit} className="space-y-4">
+            <div aria-hidden="true" className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden">
+              <label htmlFor="pledge-website">Leave this field empty</label>
+              <input id="pledge-website" name="website" type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-stone-700 mb-1">
