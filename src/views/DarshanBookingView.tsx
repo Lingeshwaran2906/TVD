@@ -15,7 +15,6 @@ import {
 import { useLanguage } from '../context/LanguageContext.tsx';
 import { useDevasthanam } from '../context/DevasthanamContext.tsx';
 import { DarshanBooking } from '../types.ts';
-import { DemoPaymentModal } from '../components/DemoPaymentModal.tsx';
 
 export const DarshanBookingView: React.FC = () => {
   const { t, language } = useLanguage();
