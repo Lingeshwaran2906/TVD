@@ -489,7 +489,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
         </div>
 
         <div className="space-y-3">
-          {announcements.slice(0, 3).map((ann) => (
+          {announcements.filter((ann) => ann.active).slice(0, 3).map((ann) => (
             <div
               key={ann.id}
               className="bg-white p-5 rounded-xl border border-stone-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
