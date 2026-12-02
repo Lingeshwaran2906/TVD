@@ -57,7 +57,7 @@ interface DevasthanamContextType {
   addAnnouncement: (announcement: Omit<Announcement, 'id' | 'date'>) => Promise<void>;
   deleteAnnouncement: (id: string) => Promise<void>;
   updateAnnouncement: (id: string, changes: Partial<Pick<Announcement, 'active' | 'priority' | 'titleEn' | 'titleTa' | 'bodyEn' | 'bodyTa'>>) => Promise<void>;
-  submitDonationPledge: (pledge: Omit<DonationPledge, 'id' | 'refCode' | 'status' | 'createdAt'>) => Promise<DonationPledge>;
+  submitDonationPledge: (pledge: Omit<DonationPledge, 'id' | 'refCode' | 'status' | 'createdAt'> & { website?: string }) => Promise<DonationPledge>;
   updateDonationPledgeStatus: (id: string, status: DonationPledge['status']) => Promise<void>;
   addFestival: (festival: Omit<FestivalEvent, 'id'>) => void;
   deleteFestival: (id: string) => void;
@@ -767,7 +767,7 @@ export const DevasthanamProvider: React.FC<{ children: React.ReactNode }> = ({ c
     addAuditLog('ANNOUNCEMENT_UPDATED', id, 'Updated shared announcement.');
   };
 
-  const submitDonationPledge = async (data: Omit<DonationPledge, 'id' | 'refCode' | 'status' | 'createdAt'>): Promise<DonationPledge> => {
+  const submitDonationPledge = async (data: Omit<DonationPledge, 'id' | 'refCode' | 'status' | 'createdAt'> & { website?: string }): Promise<DonationPledge> => {
     const response = await fetch('/api/pledges', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
